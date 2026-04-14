@@ -3,7 +3,7 @@
  * Includes automatic redirect to 404NotFound.html for HTTP 404 & 403 responses
  */
 
-const BASE_URL = 'http://localhost:8000/api'; // Update with actual backend URL
+const BASE_URL = 'http://localhost:9001/api'; // Update with actual backend URL
 
 /**
  * Redirect ke halaman 404/403 dengan menyertakan URL asal
@@ -81,7 +81,7 @@ export const fetchData = async (endpoint, options = {}) => {
   }
 };
 
-export const getAPI    = (endpoint, opts = {})       => fetchData(endpoint, { method: 'GET',    ...opts });
-export const postAPI   = (endpoint, body, opts = {})  => fetchData(endpoint, { method: 'POST',   body, ...opts });
-export const putAPI    = (endpoint, body, opts = {})  => fetchData(endpoint, { method: 'PUT',    body, ...opts });
-export const deleteAPI = (endpoint, opts = {})        => fetchData(endpoint, { method: 'DELETE', ...opts });
+export const getAPI = (endpoint, opts = {}) => fetchData(endpoint, { method: 'GET', ...opts });
+export const postAPI = (endpoint, body, opts = {}) => fetchData(endpoint, { method: 'POST', body, ...opts });
+export const putAPI = (endpoint, body, opts = {}) => fetchData(endpoint, { method: 'PUT', body, ...opts });
+export const deleteAPI = (endpoint, opts = {}) => fetchData(endpoint, { method: 'DELETE', ...opts });

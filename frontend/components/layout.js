@@ -17,11 +17,21 @@ export async function loadComponents(basePrefix = '../../') {
             
             // Adjust prefix for nested routes
             if (basePrefix !== '../../') {
-                const pageBase = `${basePrefix}pages/admin/`;
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                const role = user.role ? user.role.toLowerCase() : (user.type || '');
+                let roleFolder = 'admin'; // Default fallback
+
+                if (role === 'guru mapel') roleFolder = 'guru';
+                else if (role === 'kepala sekolah' || role === 'wakasek' || role === 'kepala_sekolah') roleFolder = 'monitoring';
+                else if (role === 'siswa') roleFolder = 'siswa';
+
+                const pageBase = `${basePrefix}pages/${roleFolder}/`;
                 sidebarHtml = sidebarHtml.replaceAll('href="', `href="${pageBase}`);
                 sidebarHtml = sidebarHtml.replaceAll('src="../../', `src="${basePrefix}`);
                 
-                // Allow surat links to remain nested
+                // Special handling for surat subdirectories (which are only in admin/ for now)
+                // However, we want the links to still point to admin/surat even if roleFolder is monitoring
+                // because all cetak-surat forms are currently located only in admin/surat/
                 sidebarHtml = sidebarHtml.replaceAll(`href="${pageBase}surat/`, `href="${basePrefix}pages/admin/surat/`);
             }
             
@@ -147,7 +157,7 @@ export async function loadComponents(basePrefix = '../../') {
             proceedLogoutBtn.addEventListener('click', () => {
                 localStorage.removeItem('user');
                 localStorage.removeItem('token');
-                window.location.href = '../Login.html';
+                window.location.href = `${basePrefix}pages/Login.html`;
             });
         }
 

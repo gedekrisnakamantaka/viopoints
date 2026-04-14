@@ -473,7 +473,7 @@
                 btn.className = 'w-full py-3.5 bg-white border border-gray-100 hover:bg-gray-50 shadow-sm rounded-2xl font-extrabold text-red-600 text-[11px] uppercase tracking-widest transition-all focus:ring-4 focus:ring-gray-100 active:scale-95 mb-3';
                 btn.textContent = 'HAPUS';
             }
-            closeModal();
+            // closeModal(); // Don't close input modal yet
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => { content.classList.remove('scale-90', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); }, 10);
@@ -487,20 +487,22 @@
                 if (type === 'create') {
                     const res = await postAPI('/jenis-pelanggaran', payload, { skipErrorRedirect: true });
                     if (res && (res.status === 200 || res.status === 201)) {
-                        showToast('Berhasil', 'Jenis pelanggaran ditambahkan.', true);
                         await loadData();
+                        closeModal(); // Close input modal after success
+                        showToast('Berhasil', 'Jenis pelanggaran ditambahkan.', true);
                     } else { showToast('Gagal', res?.message || 'Terjadi kesalahan.', false); }
                 } else if (type === 'edit') {
                     const res = await putAPI(`/jenis-pelanggaran/${id}`, payload, { skipErrorRedirect: true });
                     if (res && (res.status === 200 || res.status === 201)) {
-                        showToast('Berhasil', 'Data berhasil diperbarui.', true);
                         await loadData();
+                        closeModal(); // Close input modal after success
+                        showToast('Berhasil', 'Data berhasil diperbarui.', true);
                     } else { showToast('Gagal', res?.message || 'Terjadi kesalahan.', false); }
                 } else if (type === 'delete') {
                     const res = await deleteAPI(`/jenis-pelanggaran/${id}`, { skipErrorRedirect: true });
                     if (res && res.status === 200) {
-                        showToast('Dihapus', 'Jenis pelanggaran berhasil dihapus.', true);
                         await loadData();
+                        showToast('Dihapus', 'Jenis pelanggaran berhasil dihapus.', true);
                     } else { showToast('Gagal', res?.message || 'Tidak dapat menghapus.', false); }
                 }
             } catch (e) {

@@ -33,7 +33,16 @@ class DashboardController
             }
             $countKelas = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
 
-            // 4. Total Pelanggaran by Filter
+            // 4. Total Jurusan Aktif
+            try {
+                $stmt = $pdo->query("SELECT COUNT(*) as total FROM jurusan WHERE deleted_at IS NULL");
+            } catch (PDOException $e) {
+                // Jika tidak ada deleted_at, hitung semua
+                $stmt = $pdo->query("SELECT COUNT(*) as total FROM jurusan");
+            }
+            $countJurusan = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
+
+            // 5. Total Pelanggaran by Filter
             $filter = isset($_GET['filter']) ? $_GET['filter'] : 'semua';
             $wherePelanggaran = "deleted_at IS NULL";
             if ($filter === 'hari_ini') {
@@ -57,7 +66,7 @@ class DashboardController
                 $countPelanggaran = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
             }
 
-            // 5. Top 5 Siswa dengan poin terbanyak
+            // 6. Top 5 Siswa dengan poin terbanyak
             // Asumsi: di tabel siswa ada field poin_pelanggaran, ATAU di pelanggaran di-sum berdasarkan id_siswa.
             // Lebih akurat menjumlahkan poin di tabel pelanggaran.
             
@@ -67,9 +76,9 @@ class DashboardController
                     nama, 
                     nis, 
                     kelas, 
-                    poin
-                FROM siswa
-                WHERE deleted_at IS NULL
+                    (SELECT IFNULL(SUM(poin), 0) FROM pelanggaran WHERE id_siswa = s.id AND deleted_at IS NULL) as poin
+                FROM siswa s
+                WHERE s.deleted_at IS NULL
                 ORDER BY poin DESC
                 LIMIT 5
             ";
@@ -102,6 +111,7 @@ class DashboardController
                 "countSiswa" => (int) $countSiswa,
                 "countGuru" => (int) $countGuru,
                 "countKelas" => (int) $countKelas,
+                "countJurusan" => (int) $countJurusan,
                 "countPelanggaran" => (int) $countPelanggaran,
                 "topSiswa" => $topSiswa
             ], "Data dashboard berhasil diambil");

@@ -582,21 +582,14 @@
                 );
             }
 
-            // Combined kelas & angkatan filter
             const selKelas = Array.from(document.querySelectorAll('.filter-kelas-cb:checked')).map(c => c.value);
             const selTingkat = Array.from(document.querySelectorAll('.filter-angkatan-cb:checked')).map(c => c.value);
 
             if (selKelas.length > 0 || selTingkat.length > 0) {
                 filtered = filtered.filter(d => {
-                    // 1. Match by class ID
                     if (selKelas.includes(String(d.id_kelas))) return true;
-
-                    // 2. Match by grade prefix (e.g., 'X', 'XI') in class name
                     const className = d.kelas_nama || d.kelas || '';
-                    if (className && selTingkat.length > 0) {
-                        return selTingkat.some(t => className.startsWith(t + ' ') || className === t);
-                    }
-                    return false;
+                    return selTingkat.some(t => className.startsWith(t + ' '));
                 });
             }
 
@@ -637,19 +630,17 @@
             const container = document.getElementById('activeFilterTags');
             const resetBtn = document.getElementById('resetBtn');
             const tags = [];
-
+            
             const selTingkat = Array.from(document.querySelectorAll('.filter-angkatan-cb:checked')).map(c => c.value);
 
-            (selKelas || []).forEach(v => {
+            selKelas.forEach(v => {
                 const cb = document.querySelector(`.filter-kelas-cb[value="${v}"]`);
                 const tinkat = cb ? cb.getAttribute('data-tingkat') : null;
-                if (tinkat && selTingkat.includes(tinkat)) return; // Skip individually if Angkatan is already checked
+                if (tinkat && selTingkat.includes(tinkat)) return; 
                 const customLabel = cb ? cb.getAttribute('data-label') : null;
-                tags.push({ label: `Kelas: ${customLabel || v}`, clear: () => { document.querySelector(`.filter-kelas-cb[value="${v}"]`).checked = false; updateKelasFilterLabel(); applyFilters(); } });
+                tags.push({ label: `Kelas: ${customLabel || v}`, clear: () => { document.querySelector(`.filter-kelas-cb[value="${v}"]`).checked = false; applyFilters(); } });
             });
-            selTingkat.forEach(t => {
-                tags.push({ label: `Angkatan ${t}`, clear: () => { toggleAngkatan(t, false); } });
-            });
+            selTingkat.forEach(t => tags.push({ label: `Angkatan ${t}`, clear: () => { toggleAngkatan(t, false); } }));
 
             if (dateStart) tags.push({ label: `Dari: ${formatDate(dateStart)}`, clear: () => { document.getElementById('date_start').value = ''; onDateRangeChange(); } });
             if (dateEnd) tags.push({ label: `Sampai: ${formatDate(dateEnd)}`, clear: () => { document.getElementById('date_end').value = ''; onDateRangeChange(); } });
@@ -782,100 +773,34 @@
         // ─── LOAD KELAS (for combined filter dropdown) ────────────
         async function loadKelas() {
             try {
-                const res = await getAPI('/kelas', { skipErrorRedirect: true });
+                const res = await getAPI('/kelas');
                 if (res && res.status === 200) {
                     dataKelas = res.data || [];
                     const container = document.getElementById('filter_kelas_options');
-
-                    // Group by tingkat for section headers
-                    const grouped = {};
-                    dataKelas.forEach(k => {
-                        const tingkat = k.tingkat || k.kelas?.match(/^(X{1,3}I{0,2})/)?.[1] || 'Lainnya';
-                        if (!grouped[tingkat]) grouped[tingkat] = [];
-                        grouped[tingkat].push(k);
-                    });
-
-                    // Clear previous options except header
-                    const header = container.firstElementChild;
-                    container.innerHTML = '';
-                    if (header) container.appendChild(header);
-
-                    // Render "Angkatan X" checkboxes + per-class options
-                    const tingkatOrder = ['X', 'XI', 'XII'];
-                    tingkatOrder.forEach(tingkat => {
-                        if (!grouped[tingkat]) return;
-
-                        // Angkatan/Grade checkbox
-                        const section = document.createElement('label');
-                        section.className = 'flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer select-none border-b border-gray-50 bg-gray-50/30';
-                        section.innerHTML = `
-                            <input type="checkbox" value="${tingkat}" class="filter-angkatan-cb w-4 h-4 mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500" onchange="toggleAngkatan('${tingkat}', this.checked)">
-                            <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Angkatan ${tingkat}</span>
-                        `;
-                        container.appendChild(section);
-
-                        grouped[tingkat].forEach(k => {
-                            const className = k.kelas || '';
-                            // Ensure the name shows grade (e.g. "XI RPL 1")
-                            const fullClassName = className.startsWith(tingkat) ? className : `${tingkat} ${className}`;
-
-                            const label = document.createElement('label');
-                            label.className = 'flex items-center px-4 py-2 hover:bg-gray-50 cursor-pointer select-none';
-                            label.innerHTML = `
-                                <input type="checkbox" value="${k.id}" class="filter-kelas-cb w-4 h-4 mr-3 rounded border-gray-300 text-blue-600 focus:ring-blue-500" data-tingkat="${tingkat}" data-label="${fullClassName}" onchange="updateKelasFilterLabel(); applyFilters();">
-                                <div>
-                                    <span class="text-[13px] text-gray-700 font-bold">${fullClassName}</span>
-                                    ${k.jurusan ? `<span class="text-[11px] text-gray-400 ml-1">${k.jurusan}</span>` : ''}
-                                </div>`;
-                            container.appendChild(label);
-                        });
-                    });
+                    const tingkats = [...new Set(dataKelas.map(k => k.tingkat || 'Lainnya'))].sort();
+                    
+                    container.innerHTML = tingkats.map(t => `
+                        <div class="px-4 py-2 bg-gray-50/50 border-y border-gray-100 flex items-center gap-2">
+                            <input type="checkbox" class="filter-angkatan-cb w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" value="${t}" onchange="toggleAngkatan('${t}', this.checked)">
+                            <span class="text-[11px] font-black text-gray-400 uppercase tracking-widest">Angkatan ${t}</span>
+                        </div>
+                        <div class="py-1">
+                            ${dataKelas.filter(k => k.tingkat === t).map(k => `
+                                <label class="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
+                                    <input type="checkbox" class="filter-kelas-cb w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" value="${k.id}" data-tingkat="${t}" data-label="${k.tingkat} ${k.jurusan} ${k.kelas}" onchange="applyFilters()">
+                                    <span class="text-[13px] font-bold text-gray-600">${k.tingkat} ${k.jurusan} ${k.kelas}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    `).join('');
                 }
-            } catch (e) { console.error(e); }
+            } catch (err) { console.error(err); }
         }
 
         window.toggleAngkatan = function (tingkat, isChecked) {
-            const classes = dataKelas.filter(k => k.tingkat === tingkat);
-            classes.forEach(k => {
-                const cb = document.querySelector(`.filter-kelas-cb[value="${k.id}"]`);
-                if (cb) cb.checked = isChecked;
-            });
-            updateKelasFilterLabel();
+            document.querySelectorAll(`.filter-kelas-cb[data-tingkat="${tingkat}"]`).forEach(cb => cb.checked = isChecked);
             applyFilters();
         };
-
-        function updateKelasFilterLabel() {
-            const sel = Array.from(document.querySelectorAll('.filter-kelas-cb:checked'));
-            const label = document.getElementById('filter_kelas_label');
-            const toggle = document.querySelector('#filter_kelas_dropdown .dropdown-toggle');
-
-            // Update Angkatan checkboxes state
-            const tingkatOrder = ['X', 'XI', 'XII'];
-            tingkatOrder.forEach(tingkat => {
-                const angkatanCb = document.querySelector(`.filter-angkatan-cb[value="${tingkat}"]`);
-                if (angkatanCb) {
-                    const children = document.querySelectorAll(`.filter-kelas-cb[data-tingkat="${tingkat}"]`);
-                    const checkedCount = Array.from(children).filter(c => c.checked).length;
-                    angkatanCb.checked = children.length > 0 && checkedCount === children.length;
-                    angkatanCb.indeterminate = checkedCount > 0 && checkedCount < children.length;
-                }
-            });
-
-            if (sel.length === 0) {
-                label.innerHTML = '<i class="fas fa-school mr-1.5 text-[11px]"></i>Semua Kelas';
-                toggle?.classList.remove('border-blue-500', 'text-blue-600');
-            } else {
-                const selTingkat = Array.from(document.querySelectorAll('.filter-angkatan-cb:checked')).map(c => c.value);
-                if (selTingkat.length > 0 && selTingkat.length === tingkatOrder.filter(t => document.querySelector(`.filter-angkatan-cb[value="${t}"]`)).length) {
-                    label.textContent = "Semua Kelas Terpilih";
-                } else if (selTingkat.length > 0) {
-                    label.textContent = `Angkatan ${selTingkat.join(', ')}`;
-                } else {
-                    label.textContent = `${sel.length} Kelas Dipilih`;
-                }
-                toggle?.classList.add('border-blue-500', 'text-blue-600');
-            }
-        }
 
         // ─── LOAD JENIS PELANGGARAN (for form, custom dropdown) ──────────────────────────────
         async function loadJenis() {
@@ -1125,7 +1050,7 @@
                 btn.className = 'w-full py-3.5 bg-white border border-gray-100 hover:bg-gray-50 shadow-sm rounded-2xl font-extrabold text-red-600 text-[11px] uppercase tracking-widest transition-all focus:ring-4 focus:ring-gray-100 active:scale-95 mb-3';
                 btn.textContent = 'HAPUS';
             }
-            closeModal();
+            // closeModal(); // Don't close input modal yet
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => { content.classList.remove('scale-90', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); }, 10);
@@ -1139,14 +1064,16 @@
                 if (type === 'create') {
                     const res = await postAPI('/pelanggaran', payload, { skipErrorRedirect: true });
                     if (res && (res.status === 200 || res.status === 201)) {
-                        showToast('Berhasil', 'Pelanggaran berhasil ditambahkan.', true);
                         await loadData();
+                        closeModal(); // Close input modal after success
+                        showToast('Berhasil', 'Pelanggaran berhasil ditambahkan.', true);
                     } else { showToast('Gagal', res?.message || 'Terjadi kesalahan.', false); }
                 } else if (type === 'edit') {
                     const res = await putAPI(`/pelanggaran/${id}`, payload, { skipErrorRedirect: true });
                     if (res && (res.status === 200 || res.status === 201)) {
-                        showToast('Berhasil', 'Data berhasil diperbarui.', true);
                         await loadData();
+                        closeModal(); // Close input modal after success
+                        showToast('Berhasil', 'Data berhasil diperbarui.', true);
                     } else { showToast('Gagal', res?.message || 'Terjadi kesalahan.', false); }
                 } else if (type === 'delete') {
                     const res = await deleteAPI(`/pelanggaran/${id}`, { skipErrorRedirect: true });

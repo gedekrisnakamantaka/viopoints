@@ -451,7 +451,13 @@
             
             const selTingkat = Array.from(document.querySelectorAll('.filter-angkatan-cb:checked')).map(c => c.value);
 
-            selKelas.forEach(v => tags.push({ label: `Kelas: ${v}`, clear: () => { document.querySelector(`.filter-kelas-cb[value="${v}"]`).checked = false; applyFilters(); } }));
+            selKelas.forEach(v => {
+                const cb = document.querySelector(`.filter-kelas-cb[value="${v}"]`);
+                const tinkat = cb ? cb.getAttribute('data-tingkat') : null;
+                if (tinkat && selTingkat.includes(tinkat)) return; 
+                const customLabel = cb ? cb.getAttribute('data-label') : null;
+                tags.push({ label: `Kelas: ${customLabel || v}`, clear: () => { document.querySelector(`.filter-kelas-cb[value="${v}"]`).checked = false; applyFilters(); } });
+            });
             selTingkat.forEach(t => tags.push({ label: `Angkatan ${t}`, clear: () => { toggleAngkatan(t, false); } }));
             if (dateStart) tags.push({ label: `Mulai: ${formatDate(dateStart)}`, clear: () => { document.getElementById('date_start').value = ''; applyFilters(); } });
             if (dateEnd) tags.push({ label: `Sampai: ${formatDate(dateEnd)}`, clear: () => { document.getElementById('date_end').value = ''; applyFilters(); } });
@@ -504,7 +510,7 @@
                         <div class="py-1">
                             ${dataKelas.filter(k => k.tingkat === t).map(k => `
                                 <label class="flex items-center gap-3 px-4 py-2 hover:bg-gray-50 cursor-pointer">
-                                    <input type="checkbox" class="filter-kelas-cb w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" value="${k.id}" data-tingkat="${t}" onchange="onKelasChange()">
+                                    <input type="checkbox" class="filter-kelas-cb w-3.5 h-3.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500" value="${k.id}" data-tingkat="${t}" data-label="${k.tingkat} ${k.jurusan} ${k.kelas}" onchange="onKelasChange()">
                                     <span class="text-[13px] font-bold text-gray-600">${k.tingkat} ${k.jurusan} ${k.kelas}</span>
                                 </label>
                             `).join('')}

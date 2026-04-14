@@ -266,7 +266,7 @@
 
                 const saveRes = await postAPI('/surat-pernyataan-siswa', payload);
                 if (saveRes && saveRes.status === 200) {
-                    const printUrl = `http://localhost:8000/api/surat-pernyataan-siswa?id=${saveRes.data.id}&print=1`;
+                    const printUrl = `http://localhost:9001/api/surat-pernyataan-siswa?id=${saveRes.data.id}&print=1`;
                     window.open(printUrl, '_blank');
                 } else {
                     alert("Gagal menyimpan surat: " + (saveRes.message || "Unknown error"));

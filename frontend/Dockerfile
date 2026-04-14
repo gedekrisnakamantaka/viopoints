@@ -10,10 +10,8 @@ RUN npm install
 # Copy all application files
 COPY . .
 
-RUN chmod -R +x /app/node_modules/.bin
-
 # Expose port for HTTP Server
-EXPOSE 5173
+EXPOSE 9000
 
 # Start the application
 CMD ["npm", "run", "dev"]

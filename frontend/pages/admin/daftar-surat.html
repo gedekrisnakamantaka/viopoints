@@ -183,19 +183,19 @@
             return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
         }
 
-        window.printSurat = function(id) {
+        window.printSurat = function (id) {
             const surat = dataList.find(s => s.id == id);
             if (!surat) return;
 
             const endpointMap = {
-                'Pernyataan Siswa': 'surat-pernyataan-siswa',
-                'Pemanggilan Orang Tua': 'surat-pemanggilan-ortu',
-                'Pernyataan Orang Tua': 'surat-pernyataan-ortu',
-                'Pindah Sekolah': 'surat-pindah-sekolah'
+                'Surat Pernyataan Siswa': 'surat-pernyataan-siswa',
+                'Surat Pemanggilan Orang Tua': 'surat-pemanggilan-ortu',
+                'Surat Pernyataan Orang Tua': 'surat-pernyataan-ortu',
+                'Surat Pindah Sekolah': 'surat-pindah-sekolah'
             };
 
             const endpoint = endpointMap[surat.jenis_surat] || 'surat';
-            window.open(`http://localhost:8000/api/${endpoint}?id=${id}&print=1`, '_blank');
+            window.open(`http://localhost:9001/api/${endpoint}?id=${id}&print=1`, '_blank');
         };
 
         function showToast(title, msg) {

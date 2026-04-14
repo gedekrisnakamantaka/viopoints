@@ -179,7 +179,7 @@
             </div>
         </div>
 
-        <div id="footer-container"></div>
+
         </div>
     </main>
 
@@ -394,13 +394,15 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
                             <div>
                                 <label
-                                    class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Tempat Lahir Ortu</label>
+                                    class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Tempat
+                                    Lahir Ortu</label>
                                 <input type="text" id="form_ortu_tempat_lahir" placeholder="Contoh: Denpasar"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white transition-all text-[13px] font-bold text-gray-700 placeholder-gray-300">
                             </div>
                             <div>
                                 <label
-                                    class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Tanggal Lahir Ortu</label>
+                                    class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Tanggal
+                                    Lahir Ortu</label>
                                 <input type="date" id="form_ortu_tanggal_lahir"
                                     class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 focus:bg-white transition-all text-[13px] font-bold text-gray-700">
                             </div>
@@ -619,9 +621,13 @@
 
             filtered.sort((a, b) => {
                 if (currentSort === 'poin_desc') {
-                    return (b.poin || 0) - (a.poin || 0);
+                    const valA = a.total_poin !== undefined ? a.total_poin : (a.poin || 0);
+                    const valB = b.total_poin !== undefined ? b.total_poin : (b.poin || 0);
+                    return valB - valA;
                 } else if (currentSort === 'poin_asc') {
-                    return (a.poin || 0) - (b.poin || 0);
+                    const valA = a.total_poin !== undefined ? a.total_poin : (a.poin || 0);
+                    const valB = b.total_poin !== undefined ? b.total_poin : (b.poin || 0);
+                    return valA - valB;
                 } else if (currentSort === 'nis_desc') {
                     return (parseInt(b.nis) || 0) - (parseInt(a.nis) || 0);
                 } else if (currentSort === 'nis_asc') {
@@ -710,6 +716,7 @@
                     nama: document.getElementById('form_nama').value,
                     nis: document.getElementById('form_nis').value,
                     kelas: document.getElementById('form_kelas').value,
+                    jurusan: document.getElementById('form_jurusan').value,
                     jenis_kelamin: document.getElementById('form_jk').value,
                     tempat_lahir: document.getElementById('form_tempat_lahir').value,
                     tanggal_lahir: document.getElementById('form_tanggal_lahir').value || null,
@@ -998,21 +1005,23 @@
                             updateCustomDropdown('form_ortu_hubungan', hubungan, hubungan);
                         }
 
-                        // Infer Jurusan from Kelas (e.g., "X RPL 1" -> "RPL")
-                        let inferredJurusan = '';
-                        if (siswa.kelas) {
-                            if (siswa.kelas.includes('RPL')) inferredJurusan = 'RPL';
-                            else if (siswa.kelas.includes('TKJ')) inferredJurusan = 'TKJ';
-                            else if (siswa.kelas.includes('DKV')) inferredJurusan = 'DKV';
+                        // Prioritize stored 'jurusan' from database, fallback to inference if empty
+                        let selectedJurusan = siswa.jurusan || '';
+
+                        if (!selectedJurusan && siswa.kelas) {
+                            if (siswa.kelas.includes('RPL')) selectedJurusan = 'RPL';
+                            else if (siswa.kelas.includes('TKJ')) selectedJurusan = 'TKJ';
+                            else if (siswa.kelas.includes('DKV')) selectedJurusan = 'DKV';
                         }
 
-                        if (inferredJurusan) {
-                            document.getElementById('form_jurusan').value = inferredJurusan; // Set val for logic
+                        if (selectedJurusan) {
+                            document.getElementById('form_jurusan').value = selectedJurusan; // Set val for logic
                             // Trigger change to populate kelas options
                             document.getElementById('form_jurusan').dispatchEvent(new Event('change'));
 
-                            const textJurusan = inferredJurusan === 'RPL' ? 'Rekayasa Perangkat Lunak' : (inferredJurusan === 'TKJ' ? 'Teknik Komputer Jaringan' : 'Desain Komunikasi Visual');
-                            updateCustomDropdown('form_jurusan', inferredJurusan, textJurusan);
+                            const jurObj = dataJurusan.find(j => j.kode === selectedJurusan);
+                            const textJurusan = jurObj ? jurObj.nama : selectedJurusan;
+                            updateCustomDropdown('form_jurusan', selectedJurusan, textJurusan);
 
                             updateCustomDropdown('form_kelas', siswa.kelas, siswa.kelas);
                         }
@@ -1091,7 +1100,6 @@
                 btn.className = 'w-full py-3.5 bg-white border border-gray-100 hover:bg-gray-50 shadow-[0_2px_10px_rgba(0,0,0,0.03)] rounded-2xl font-extrabold text-red-600 text-[11px] uppercase tracking-widest transition-all focus:ring-4 focus:ring-red-50 active:scale-95 mb-3';
             }
 
-            closeModal();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => {
@@ -1159,6 +1167,7 @@
                     const res = await postAPI('/siswa', pendingActionPayload);
                     if (res && res.status === 201) {
                         await loadSiswa();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data siswa berhasil ditambahkan', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal menambahkan data', false);
@@ -1167,6 +1176,7 @@
                     const res = await putAPI(`/siswa/${pendingActionId}`, pendingActionPayload);
                     if (res && res.status === 200) {
                         await loadSiswa();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data siswa berhasil diubah', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal mengubah data', false);
@@ -1175,6 +1185,7 @@
                     const res = await deleteAPI(`/siswa/${pendingActionId}`);
                     if (res && res.status === 200) {
                         await loadSiswa();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data siswa berhasil dihapus', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal menghapus data', false);

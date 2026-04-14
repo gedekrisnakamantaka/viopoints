@@ -219,7 +219,7 @@
 
                 const res = await postAPI('/surat-pemanggilan-ortu', payload);
                 if (res && res.status === 200) {
-                    window.open(`http://localhost:8000/api/surat-pemanggilan-ortu?id=${res.data.id}&print=1`, '_blank');
+                    window.open(`http://localhost:9001/api/surat-pemanggilan-ortu?id=${res.data.id}&print=1`, '_blank');
                 } else {
                     alert("Gagal menyimpan: " + (res.message || "Error"));
                 }

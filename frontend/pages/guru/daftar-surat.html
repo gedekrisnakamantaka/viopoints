@@ -216,7 +216,7 @@
             };
 
             const endpoint = endpointMap[surat.jenis_surat] || 'surat';
-            window.open(`http://localhost:8000/api/${endpoint}?id=${id}&print=1`, '_blank');
+            window.open(`http://localhost:9001/api/${endpoint}?id=${id}&print=1`, '_blank');
         };
 
         function showToast(title, msg) {

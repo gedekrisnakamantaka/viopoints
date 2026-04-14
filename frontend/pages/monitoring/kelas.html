@@ -63,7 +63,8 @@
                                         onclick="setSortOrder('desc')">
                                         <i class="fas fa-arrow-down-short-wide text-[11px]"></i>
                                         <span class="text-[13px] font-bold">Tingkat XII → X</span>
-                                        <i class="fas fa-check ml-auto text-[10px] sort-check-desc" style="display:none"></i>
+                                        <i class="fas fa-check ml-auto text-[10px] sort-check-desc"
+                                            style="display:none"></i>
                                     </div>
                                 </div>
                             </div>
@@ -162,7 +163,7 @@
             </div>
         </div>
 
-        <div id="footer-container"></div>
+
     </main>
 
     <!-- Modal Form Kelas -->
@@ -200,7 +201,8 @@
                         <div>
                             <label
                                 class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Tingkat</label>
-                            <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0" id="dropdown_tingkat">
+                            <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0"
+                                id="dropdown_tingkat">
                                 <div
                                     class="dropdown-selected cursor-pointer w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl flex justify-between items-center transition-all text-[13px] font-bold text-gray-400">
                                     <span class="selected-text">Pilih Tingkat</span>
@@ -224,7 +226,8 @@
                         <div>
                             <label
                                 class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Jurusan</label>
-                            <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0" id="dropdown_jurusan">
+                            <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0"
+                                id="dropdown_jurusan">
                                 <div
                                     class="dropdown-selected cursor-pointer w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl flex justify-between items-center transition-all text-[13px] font-bold text-gray-400">
                                     <span class="selected-text">Pilih Jurusan</span>
@@ -244,7 +247,8 @@
                         <label
                             class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Nomor
                             Kelas</label>
-                        <input type="number" id="form_kelas" placeholder="Contoh: 1, 2, 3" required min="1" max="20" readonly
+                        <input type="number" id="form_kelas" placeholder="Contoh: 1, 2, 3" required min="1" max="20"
+                            readonly
                             class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl outline-none transition-all text-[13px] font-bold text-gray-700 placeholder-gray-300">
                         <p class="text-[11px] text-gray-400 mt-1.5 ml-1">Nama kelas akan menjadi: <span
                                 id="preview_kelas" class="font-bold text-emerald-600">-</span></p>
@@ -255,7 +259,8 @@
                         <label
                             class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2 ml-1">Wali
                             Kelas <span class="normal-case font-medium">(Opsional)</span></label>
-                        <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0" id="dropdown_wali_kelas">
+                        <div class="relative custom-dropdown group pointer-events-none opacity-80" tabindex="0"
+                            id="dropdown_wali_kelas">
                             <div
                                 class="dropdown-selected cursor-pointer w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl flex justify-between items-center transition-all text-[13px] font-bold text-gray-400">
                                 <span class="selected-text">Pilih Wali Kelas</span>
@@ -277,7 +282,8 @@
             <div
                 class="px-6 py-5 bg-white border-t border-gray-50 flex items-center justify-end gap-2 sticky bottom-0 z-10 w-full shrink-0">
                 <button type="button" onclick="closeModal()"
-                    class="px-10 py-3 font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all text-xs uppercase tracking-widest shadow-lg shadow-blue-500/20 active:scale-95">Tutup Detail</button>
+                    class="px-10 py-3 font-black text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all text-xs uppercase tracking-widest shadow-lg shadow-blue-500/20 active:scale-95">Tutup
+                    Detail</button>
             </div>
         </div>
     </div>
@@ -429,11 +435,22 @@
             if (selTingkat.length > 0) filtered = filtered.filter(k => selTingkat.includes(k.tingkat));
             if (selJurusan.length > 0) filtered = filtered.filter(k => selJurusan.includes(k.jurusan));
 
-            // Sort berdasarkan tingkat
+            // Sort berdasarkan tingkat, lalu nama_kelas
             filtered.sort((a, b) => {
                 const orderA = TINGKAT_ORDER[a.tingkat] ?? 99;
                 const orderB = TINGKAT_ORDER[b.tingkat] ?? 99;
-                return sortOrder === 'asc' ? orderA - orderB : orderB - orderA;
+
+                if (orderA !== orderB) {
+                    return sortOrder === 'asc' ? orderA - orderB : orderB - orderA;
+                }
+
+                // Jika tingkat sama, sort berdasarkan nama_kelas
+                const nameA = (a.nama_kelas || '').toLowerCase();
+                const nameB = (b.nama_kelas || '').toLowerCase();
+
+                if (nameA < nameB) return sortOrder === 'asc' ? -1 : 1;
+                if (nameA > nameB) return sortOrder === 'asc' ? 1 : -1;
+                return 0;
             });
 
             renderTable(filtered);
@@ -771,7 +788,7 @@
                 btn.textContent = 'HAPUS';
             }
             btn.classList.remove('hidden');
-            closeModal();
+            // closeModal(); // Don't close input modal yet
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => { content.classList.remove('scale-90', 'opacity-0'); content.classList.add('scale-100', 'opacity-100'); }, 10);
@@ -792,6 +809,7 @@
                     const res = await postAPI('/kelas', pendingActionPayload);
                     if (res && res.status === 201) {
                         await loadKelas();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data kelas berhasil ditambahkan', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal menambahkan data', false);
@@ -800,6 +818,7 @@
                     const res = await putAPI(`/kelas/${pendingActionId}`, pendingActionPayload);
                     if (res && res.status === 200) {
                         await loadKelas();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data kelas berhasil diubah', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal mengubah data', false);

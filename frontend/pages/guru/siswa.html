@@ -174,7 +174,7 @@
             </div>
         </div>
 
-        <div id="footer-container"></div>
+
         </div>
     </main>
 
@@ -720,6 +720,7 @@
                     nama: document.getElementById('form_nama').value,
                     nis: document.getElementById('form_nis').value,
                     kelas: document.getElementById('form_kelas').value,
+                    jurusan: document.getElementById('form_jurusan').value,
                     jenis_kelamin: document.getElementById('form_jk').value,
                     tempat_lahir: document.getElementById('form_tempat_lahir').value,
                     tanggal_lahir: document.getElementById('form_tanggal_lahir').value || null,
@@ -1000,21 +1001,23 @@
                             updateCustomDropdown('form_ortu_hubungan', hubungan, hubungan);
                         }
 
-                        // Infer Jurusan from Kelas (e.g., "X RPL 1" -> "RPL")
-                        let inferredJurusan = '';
-                        if (siswa.kelas) {
-                            if (siswa.kelas.includes('RPL')) inferredJurusan = 'RPL';
-                            else if (siswa.kelas.includes('TKJ')) inferredJurusan = 'TKJ';
-                            else if (siswa.kelas.includes('DKV')) inferredJurusan = 'DKV';
+                        // Prioritize stored 'jurusan' from database, fallback to inference if empty
+                        let selectedJurusan = siswa.jurusan || '';
+
+                        if (!selectedJurusan && siswa.kelas) {
+                            if (siswa.kelas.includes('RPL')) selectedJurusan = 'RPL';
+                            else if (siswa.kelas.includes('TKJ')) selectedJurusan = 'TKJ';
+                            else if (siswa.kelas.includes('DKV')) selectedJurusan = 'DKV';
                         }
 
-                        if (inferredJurusan) {
-                            document.getElementById('form_jurusan').value = inferredJurusan; // Set val for logic
+                        if (selectedJurusan) {
+                            document.getElementById('form_jurusan').value = selectedJurusan; // Set val for logic
                             // Trigger change to populate kelas options
                             document.getElementById('form_jurusan').dispatchEvent(new Event('change'));
 
-                            const textJurusan = inferredJurusan === 'RPL' ? 'Rekayasa Perangkat Lunak' : (inferredJurusan === 'TKJ' ? 'Teknik Komputer Jaringan' : 'Desain Komunikasi Visual');
-                            updateCustomDropdown('form_jurusan', inferredJurusan, textJurusan);
+                            const jurObj = dataJurusan.find(j => j.kode === selectedJurusan);
+                            const textJurusan = jurObj ? jurObj.nama : selectedJurusan;
+                            updateCustomDropdown('form_jurusan', selectedJurusan, textJurusan);
 
                             updateCustomDropdown('form_kelas', siswa.kelas, siswa.kelas);
                         }
@@ -1093,7 +1096,7 @@
                 btn.className = 'w-full py-3.5 bg-white border border-gray-100 hover:bg-gray-50 shadow-[0_2px_10px_rgba(0,0,0,0.03)] rounded-2xl font-extrabold text-red-600 text-[11px] uppercase tracking-widest transition-all focus:ring-4 focus:ring-red-50 active:scale-95 mb-3';
             }
 
-            closeModal();
+            // closeModal(); // Don't close input modal yet
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             setTimeout(() => {
@@ -1161,6 +1164,7 @@
                     const res = await postAPI('/siswa', pendingActionPayload);
                     if (res && res.status === 201) {
                         await loadSiswa();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data siswa berhasil ditambahkan', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal menambahkan data', false);
@@ -1169,6 +1173,7 @@
                     const res = await putAPI(`/siswa/${pendingActionId}`, pendingActionPayload);
                     if (res && res.status === 200) {
                         await loadSiswa();
+                        closeModal(); // Close input modal after success
                         showToast('Berhasil', 'Data siswa berhasil diubah', true);
                     } else {
                         showToast('Gagal', res.message || 'Gagal mengubah data', false);

@@ -25,16 +25,17 @@ class PelanggaranModel
     {
         $stmt = $this->db->prepare("
             UPDATE siswa 
-            SET poin = (SELECT IFNULL(SUM(poin), 0) FROM pelanggaran WHERE id_siswa = :id_siswa AND deleted_at IS NULL)
-            WHERE id = :id_siswa
+            SET poin = (SELECT IFNULL(SUM(poin), 0) FROM pelanggaran WHERE id_siswa = :id_siswa_sub AND deleted_at IS NULL)
+            WHERE id = :id_siswa_where
         ");
-        $stmt->bindParam(':id_siswa', $id_siswa);
+        $stmt->bindParam(':id_siswa_sub', $id_siswa);
+        $stmt->bindParam(':id_siswa_where', $id_siswa);
         $stmt->execute();
     }
 
-    public function getAllPelanggaran()
+    public function getAllPelanggaran($id_siswa = null)
     {
-        // Query dengan JOIN untuk mendapatkan nama_siswa, kelas, dan nama_pelanggaran
+        // Query dengan JOIN untuk mendapatkan nama_siswa, kelas, id_kelas, dan nama_pelanggaran
         $query = "
             SELECT 
                 p.id, 
@@ -48,15 +49,29 @@ class PelanggaranModel
                 p.deleted_at,
                 s.nama as nama_siswa,
                 s.kelas as kelas,
+                s.kelas as kelas_nama,
                 s.nis as nis_siswa,
-                jp.nama_pelanggaran as nama_pelanggaran
+                jp.nama_pelanggaran as nama_pelanggaran,
+                k.id as id_kelas
             FROM pelanggaran p
             LEFT JOIN siswa s ON p.id_siswa = s.id
             LEFT JOIN jenis_pelanggaran jp ON p.id_jenis_pelanggaran = jp.id
+            LEFT JOIN kelas k ON s.kelas = CONCAT(k.tingkat, ' ', k.jurusan, ' ', k.kelas)
             WHERE p.deleted_at IS NULL
-            ORDER BY p.created_at DESC
         ";
+        
+        if ($id_siswa) {
+            $query .= " AND p.id_siswa = :id_siswa";
+        }
+        
+        $query .= " ORDER BY p.created_at DESC";
+        
         $stmt = $this->db->prepare($query);
+        
+        if ($id_siswa) {
+            $stmt->bindParam(':id_siswa', $id_siswa);
+        }
+        
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -76,11 +91,14 @@ class PelanggaranModel
                 p.deleted_at,
                 s.nama as nama_siswa,
                 s.kelas as kelas,
+                s.kelas as kelas_nama,
                 s.nis as nis_siswa,
-                jp.nama_pelanggaran as nama_pelanggaran
+                jp.nama_pelanggaran as nama_pelanggaran,
+                k.id as id_kelas
             FROM pelanggaran p
             LEFT JOIN siswa s ON p.id_siswa = s.id
             LEFT JOIN jenis_pelanggaran jp ON p.id_jenis_pelanggaran = jp.id
+            LEFT JOIN kelas k ON s.kelas = CONCAT(k.tingkat, ' ', k.jurusan, ' ', k.kelas)
             WHERE p.id = :id AND p.deleted_at IS NULL
         ";
         $stmt = $this->db->prepare($query);

@@ -2,13 +2,13 @@ services:
     app:
         build: ./backend
         platform: linux/amd64
-        container_name: php-backend_html
+        container_name: vio-backend
         working_dir: /var/www/html
         volumes:
             - ./backend:/var/www/html
             # - ./backend/000-default.conf:/etc/apache2/sites-available/000-default.conf
         ports:
-            - '8000:8000'
+            - '9001:8080'
         environment:
             - TZ=Asia/Singapore
         depends_on:
@@ -17,13 +17,13 @@ services:
     frontend:
         build: ./frontend
         platform: linux/amd64
-        container_name: html-frontend
+        container_name: vio-frontend
         working_dir: /app
         volumes:
             - ./frontend:/app
             - /app/node_modules
         ports:
-            - '5173:5173'
+            - '9002:9000'
         environment:
             - TZ=Asia/Singapore
         tty: true
@@ -33,7 +33,7 @@ services:
     db:
         image: mysql:8.0
         platform: linux/amd64
-        container_name: db_mysql
+        container_name: vio-mysql
         restart: always
         environment:
             - MYSQL_ROOT_PASSWORD=root
@@ -41,17 +41,17 @@ services:
             - TZ=Asia/Singapore
         command: --default-time-zone='+08:00'
         ports:
-            - '3306:3306'
+            - '9003:3306'
         volumes:
             - db_data:/var/lib/mysql
 
     phpmyadmin:
         image: phpmyadmin/phpmyadmin
         platform: linux/amd64
-        container_name: phpmyadmin_html
+        container_name: vio-phpmyadmin
         restart: always
         ports:
-            - '8080:80'
+            - '9004:80'
         environment:
             - PMA_HOST=db
             - PMA_USER=root

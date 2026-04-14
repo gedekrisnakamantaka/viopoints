@@ -3,7 +3,7 @@
 function getDBConnection()
 {
     try {
-        $host = 'db_mysql';
+        $host = 'db';
         $dbName = 'poin_pelanggaran_siswa';
         $username = 'root';
         $password = 'root';
