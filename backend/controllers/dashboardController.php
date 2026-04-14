@@ -15,7 +15,7 @@ class DashboardController
             $pdo = getDBConnection();
 
             // 1. Total Siswa Aktif
-            $stmt = $pdo->query("SELECT COUNT(*) as total FROM siswa WHERE deleted_at IS NULL");
+            $stmt = $pdo->query("SELECT COUNT(*) as total FROM siswa WHERE deleted_at IS NULL AND status = 'Aktif'");
             $countSiswa = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
 
             // 2. Total Guru Aktif
@@ -54,7 +54,7 @@ class DashboardController
             } elseif ($filter === 'tahun_ini') {
                 $wherePelanggaran .= " AND YEAR(created_at) = YEAR(CURDATE())";
             }
-            
+
             try {
                 $stmt = $pdo->query("SELECT COUNT(*) as total FROM pelanggaran WHERE $wherePelanggaran");
                 $countPelanggaran = $stmt->fetch(PDO::FETCH_ASSOC)['total'];
@@ -69,7 +69,7 @@ class DashboardController
             // 6. Top 5 Siswa dengan poin terbanyak
             // Asumsi: di tabel siswa ada field poin_pelanggaran, ATAU di pelanggaran di-sum berdasarkan id_siswa.
             // Lebih akurat menjumlahkan poin di tabel pelanggaran.
-            
+
             // Kita ambil langsung dari tabel siswa yang punya field poin dan kelas
             $topSiswaQuery = "
                 SELECT 
@@ -78,7 +78,7 @@ class DashboardController
                     kelas, 
                     (SELECT IFNULL(SUM(poin), 0) FROM pelanggaran WHERE id_siswa = s.id AND deleted_at IS NULL) as poin
                 FROM siswa s
-                WHERE s.deleted_at IS NULL
+                WHERE s.deleted_at IS NULL AND s.status = 'Aktif'
                 ORDER BY poin DESC
                 LIMIT 5
             ";
@@ -102,8 +102,8 @@ class DashboardController
                     $stmt = $pdo->query($topSiswaQuery);
                     $topSiswa = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 } catch (PDOException $e2) {
-                     // Jika error lagi, return empty array
-                     $topSiswa = [];
+                    // Jika error lagi, return empty array
+                    $topSiswa = [];
                 }
             }
 
